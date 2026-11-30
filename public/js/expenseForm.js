@@ -419,6 +419,22 @@ function amountKey(inputId, k){
   el.value = k === '⌫' ? el.value.slice(0, -1) : cleanAmountText(el.value + k);
   el.dispatchEvent(new Event('input', { bubbles: true }));
 }
+// 觸控時手指一按下就輸入，不等 click：手指按下後稍微滑動，瀏覽器會當成捲動而取消 click，數字就漏掉。
+// 之後跟著來的 click 吞掉，免得輸入兩次；滑鼠和鍵盤（Enter／空白鍵）照舊走 click。
+{
+  let touchAt = 0;
+  const padKey = ev => ev.target instanceof Element ? ev.target.closest('.exp-keys button[data-click="amountKey"]') : null;
+  document.addEventListener('pointerdown', ev => {
+    if (ev.pointerType === 'mouse') return;
+    const b = padKey(ev);
+    if (!b) return;
+    touchAt = performance.now();
+    runUiAction(b, ev, 'amountKey');
+  });
+  document.addEventListener('click', ev => {
+    if (ev.detail && padKey(ev) && performance.now() - touchAt < 1000){ ev.stopPropagation(); ev.preventDefault(); }
+  }, true);
+}
 // 長按刪除鍵半秒：整個金額清空；放開時的那一下 click 不再多刪
 {
   let timer = null, swallow = false;
