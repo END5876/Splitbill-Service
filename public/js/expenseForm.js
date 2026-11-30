@@ -419,20 +419,41 @@ function amountKey(inputId, k){
   el.value = k === '⌫' ? el.value.slice(0, -1) : cleanAmountText(el.value + k);
   el.dispatchEvent(new Event('input', { bubbles: true }));
 }
-// 觸控時手指一按下就輸入，不等 click：手指按下後稍微滑動，瀏覽器會當成捲動而取消 click，數字就漏掉。
+// 觸控：放開才輸入，按下到放開移動不超過 TAP_SLOP 都算按到（算按下時那顆鍵）。
+// 瀏覽器自己的容許距離很小，手指一滑就當成捲動、取消 click，數字就漏掉；所以改看 touchend，
+// 它在頁面捲動後照樣會來。鍵盤區照常可以捲頁面，移動超過 TAP_SLOP 就當成捲動、不輸入。
 // 之後跟著來的 click 吞掉，免得輸入兩次；滑鼠和鍵盤（Enter／空白鍵）照舊走 click。
 {
+  const TAP_SLOP = 16; // px
+  const touches = new Map(); // touch.identifier → { b, x, y, far }
   let touchAt = 0;
-  const padKey = ev => ev.target instanceof Element ? ev.target.closest('.exp-keys button[data-click="amountKey"]') : null;
-  document.addEventListener('pointerdown', ev => {
-    if (ev.pointerType === 'mouse') return;
-    const b = padKey(ev);
-    if (!b) return;
-    touchAt = performance.now();
-    runUiAction(b, ev, 'amountKey');
-  });
+  const padKey = t => t instanceof Element ? t.closest('.exp-keys button[data-click="amountKey"]') : null;
+  document.addEventListener('touchstart', ev => {
+    for (const t of ev.changedTouches){
+      const b = padKey(t.target);
+      if (b) touches.set(t.identifier, { b, x: t.clientX, y: t.clientY, far: false });
+    }
+  }, { passive: true });
+  document.addEventListener('touchmove', ev => {
+    for (const t of ev.changedTouches){
+      const s = touches.get(t.identifier);
+      if (s && Math.hypot(t.clientX - s.x, t.clientY - s.y) > TAP_SLOP) s.far = true;
+    }
+  }, { passive: true });
+  document.addEventListener('touchend', ev => {
+    for (const t of ev.changedTouches){
+      const s = touches.get(t.identifier);
+      if (!s) continue;
+      touches.delete(t.identifier);
+      touchAt = performance.now();
+      if (!s.far && s.b.isConnected) runUiAction(s.b, ev, 'amountKey');
+    }
+  }, { passive: true });
+  document.addEventListener('touchcancel', ev => {
+    for (const t of ev.changedTouches) touches.delete(t.identifier);
+  }, { passive: true });
   document.addEventListener('click', ev => {
-    if (ev.detail && padKey(ev) && performance.now() - touchAt < 1000){ ev.stopPropagation(); ev.preventDefault(); }
+    if (ev.detail && padKey(ev.target) && performance.now() - touchAt < 1000){ ev.stopPropagation(); ev.preventDefault(); }
   }, true);
 }
 // 長按刪除鍵半秒：整個金額清空；放開時的那一下 click 不再多刪
