@@ -13,8 +13,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          # package.json 要求 >=22.13（node:sqlite）；和 Dockerfile 的 node:22-slim 同一個大版本
-          node-version: 22
+          # package.json 要求 >=22.13（node:sqlite）；和 Dockerfile 的 node:24-slim 同一個大版本
+          node-version: 24
           cache: npm
       - run: npm ci
       - run: npm run lint
@@ -31,7 +31,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - run: npm ci
       - run: npm run e2e
