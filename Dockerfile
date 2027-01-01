@@ -1,5 +1,5 @@
 # 基底映像固定到 digest，每次建置內容一致；新版由 Dependabot 每月開 PR 更新
-FROM node:24-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
+FROM node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
 WORKDIR /app
 ENV NODE_ENV=production
 # 先只複製 package*.json：依賴沒變時這一層會直接用快取，不必每次重裝
